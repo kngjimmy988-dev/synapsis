@@ -24,7 +24,7 @@ st.markdown("""
     <style>
     .stButton>button {
         width: 100%;
-        background-color: #00E5FF; /* Electric Cyan */
+        background-color: #00E5FF; 
         color: black;
         font-size: 18px;
         border-radius: 8px;
@@ -84,8 +84,10 @@ def remove_bg_ai(image_bytes):
         )
         if response.status_code == requests.codes.ok:
             return Image.open(io.BytesIO(response.content)).convert("RGBA")
+        st.error(f"Remove.bg Error: {response.status_code}")
         return None
-    except Exception:
+    except Exception as e:
+        st.error(f"Network Error: {e}")
         return None
 
 def generate_ai_background(prompt):
@@ -95,9 +97,10 @@ def generate_ai_background(prompt):
         req = urllib.request.Request(url, headers={'User-Agent': 'VFXApp/1.0'})
         with urllib.request.urlopen(req) as img_response:
             img = Image.open(io.BytesIO(img_response.read())).convert("RGB")
-            img = img.crop((0, 0, img.width, img.height - 40)) # Watermark killer
+            img = img.crop((0, 0, img.width, img.height - 40)) 
             return img
-    except Exception:
+    except Exception as e:
+        st.error(f"Pollinations AI is taking too long or failed. Try again. Error: {e}")
         return None
 
 def create_composite(person, background, scale, x_pos, y_pos, sun_angle, sink):
@@ -141,7 +144,7 @@ def create_composite(person, background, scale, x_pos, y_pos, sun_angle, sink):
     background.paste(person, (x_offset, y_offset), person)
     return background
 
-# --- V4 UI: THE VIRTUAL STUDIO (WITH MEMORY) ---
+# --- V4 UI: THE VIRTUAL STUDIO ---
 st.title("🎬 Virtual Studio")
 st.markdown("*A mobile-first creative production environment.*")
 
@@ -162,22 +165,24 @@ with col_controls:
     tab_env, tab_subject, tab_lighting = st.tabs(["🌍 Environment", "🧑 Subject", "💡 Lighting & Physics"])
     
     with tab_env:
-        st.caption("Generate a world or search for a real location.")
-        # KEY ADDED HERE
+        st.caption("Generate a world.")
         location = st.text_area("Describe the scene", "a futuristic sci-fi space station", height=80, key="loc_text")
+        
         if st.button("Generate Environment"):
-            with st.spinner("Director is designing the shot..."):
+            with st.spinner("Director is designing the shot... (This takes about 10 seconds)"):
                 cinematic_prompt = direct_prompt(location)
                 bg_img = generate_ai_background(cinematic_prompt)
                 if bg_img:
                     st.session_state['bg_img'] = bg_img
-                    st.rerun()
+                    st.image(bg_img, caption="Generated Environment", use_column_width=True) # Show it here too
+                    st.success("Environment generated! Check the Canvas or go to the Lighting tab.")
+                else:
+                    st.error("Failed to generate. Pollinations AI might be busy. Please click Generate again.")
 
     with tab_subject:
         st.caption("Upload yourself and remove the background.")
         uploaded_file = st.file_uploader("Upload a photo", type=["jpg", "jpeg", "png"])
         if uploaded_file is not None:
-            # KEY ADDED HERE
             cutout_method = st.radio("Cutout Engine:", ("AI Cutout (Perfect Hair)", "Green Screen Math"), key="cutout_choice")
             if st.button("Process Subject"):
                 with st.spinner("Cutting you out..."):
@@ -193,7 +198,6 @@ with col_controls:
 
     with tab_lighting:
         st.caption("Match physics, scale, and shadows.")
-        # KEYS ADDED TO ALL SLIDERS
         scale = st.slider("Subject Scale", 0.10, 0.60, 0.25, 0.01, key="scale_val")
         x_pos = st.slider("Horizontal Position", 0.0, 1.0, 0.50, 0.01, key="x_val")
         y_pos = st.slider("Vertical Position", 0.0, 1.0, 0.85, 0.01, key="y_val")
