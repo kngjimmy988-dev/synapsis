@@ -9,7 +9,7 @@ import requests
 from groq import Groq
 
 # --- PAGE CONFIG ---
-st.set_page_config(page_title="Virtual Studio", page_icon="🎬", layout="wide") # Using WIDE layout for a studio feel
+st.set_page_config(page_title="Virtual Studio", page_icon="🎬", layout="wide")
 
 # --- SECURE API KEY LOADING ---
 try:
@@ -32,16 +32,9 @@ st.markdown("""
         font-weight: bold;
     }
     h1, h2, h3 { color: #FFFFFF; }
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 24px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        font-size: 18px;
-        color: #A0A0A0;
-    }
-    .stTabs [aria-selected="true"] {
-        color: #00E5FF;
-    }
+    .stTabs [data-baseweb="tab-list"] { gap: 24px; }
+    .stTabs [data-baseweb="tab"] { font-size: 18px; color: #A0A0A0; }
+    .stTabs [aria-selected="true"] { color: #00E5FF; }
     </style>
     """, unsafe_allow_html=True)
 
@@ -148,39 +141,30 @@ def create_composite(person, background, scale, x_pos, y_pos, sun_angle, sink):
     background.paste(person, (x_offset, y_offset), person)
     return background
 
-# --- V3 UI: THE VIRTUAL STUDIO ---
+# --- V4 UI: THE VIRTUAL STUDIO (WITH MEMORY) ---
 st.title("🎬 Virtual Studio")
 st.markdown("*A mobile-first creative production environment.*")
 
-# Use columns to create a dominant Canvas area
 col_canvas, col_controls = st.columns([2, 1])
 
-# Initialize session states
 if 'bg_img' not in st.session_state: st.session_state['bg_img'] = None
 if 'cutout' not in st.session_state: st.session_state['cutout'] = None
 
 with col_canvas:
     st.subheader("Scene Canvas")
-    if st.session_state['bg_img'] and st.session_state['cutout']:
-        # If both exist, show a placeholder for the final render
-        st.info("✅ Subject and Environment loaded. Adjust tools on the right, then click 'Render Scene'.")
-        # Show a stacked preview
-        preview = st.session_state['bg_img'].copy()
-        st.image(preview, caption="Environment Preview (Subject will be rendered here)", use_column_width=True)
-    elif st.session_state['bg_img']:
+    if st.session_state['bg_img']:
         st.image(st.session_state['bg_img'], caption="Environment", use_column_width=True)
     else:
         st.info("👈 Start by generating an environment or uploading your subject.")
 
 with col_controls:
     st.subheader("Studio Tools")
-    
-    # THE TABS (Contextual Tools)
     tab_env, tab_subject, tab_lighting = st.tabs(["🌍 Environment", "🧑 Subject", "💡 Lighting & Physics"])
     
     with tab_env:
         st.caption("Generate a world or search for a real location.")
-        location = st.text_area("Describe the scene", "a futuristic sci-fi space station", height=80)
+        # KEY ADDED HERE
+        location = st.text_area("Describe the scene", "a futuristic sci-fi space station", height=80, key="loc_text")
         if st.button("Generate Environment"):
             with st.spinner("Director is designing the shot..."):
                 cinematic_prompt = direct_prompt(location)
@@ -193,7 +177,8 @@ with col_controls:
         st.caption("Upload yourself and remove the background.")
         uploaded_file = st.file_uploader("Upload a photo", type=["jpg", "jpeg", "png"])
         if uploaded_file is not None:
-            cutout_method = st.radio("Cutout Engine:", ("AI Cutout (Perfect Hair)", "Green Screen Math"))
+            # KEY ADDED HERE
+            cutout_method = st.radio("Cutout Engine:", ("AI Cutout (Perfect Hair)", "Green Screen Math"), key="cutout_choice")
             if st.button("Process Subject"):
                 with st.spinner("Cutting you out..."):
                     if cutout_method == "Green Screen Math":
@@ -208,11 +193,12 @@ with col_controls:
 
     with tab_lighting:
         st.caption("Match physics, scale, and shadows.")
-        scale = st.slider("Subject Scale", 0.10, 0.60, 0.25, 0.01)
-        x_pos = st.slider("Horizontal Position", 0.0, 1.0, 0.50, 0.01)
-        y_pos = st.slider("Vertical Position", 0.0, 1.0, 0.85, 0.01)
-        sink = st.slider("Sink (Physics)", 0, 150, 0, 5)
-        sun_angle = st.slider("Sun Direction", -90, 90, -15, 5)
+        # KEYS ADDED TO ALL SLIDERS
+        scale = st.slider("Subject Scale", 0.10, 0.60, 0.25, 0.01, key="scale_val")
+        x_pos = st.slider("Horizontal Position", 0.0, 1.0, 0.50, 0.01, key="x_val")
+        y_pos = st.slider("Vertical Position", 0.0, 1.0, 0.85, 0.01, key="y_val")
+        sink = st.slider("Sink (Physics)", 0, 150, 0, 5, key="sink_val")
+        sun_angle = st.slider("Sun Direction", -90, 90, -15, 5, key="sun_val")
         
         if st.button("🚀 Render Scene"):
             if st.session_state['bg_img'] and st.session_state['cutout']:
